@@ -1,0 +1,2153 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PocketPal – Student Expense Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --pink: #ff6b9d;
+    --pink-light: #ff8fb5;
+    --pink-glow: rgba(255,107,157,0.18);
+    --purple: #c084fc;
+    --teal: #2dd4bf;
+    --yellow: #fbbf24;
+    --red: #f87171;
+    --green: #4ade80;
+    --bg: #0d0d14;
+    --surface: #13131f;
+    --surface2: #1a1a2e;
+    --surface3: #22223a;
+    --border: rgba(255,107,157,0.12);
+    --text: #f0eaf8;
+    --text-muted: #8b7fa0;
+    --shadow: 0 8px 32px rgba(0,0,0,0.4);
+    --radius: 18px;
+    --radius-sm: 10px;
+  }
+  [data-theme="light"] {
+    --bg: #fdf4ff;
+    --surface: #fff;
+    --surface2: #f8f0ff;
+    --surface3: #f0e8ff;
+    --border: rgba(192,132,252,0.2);
+    --text: #1a0a2e;
+    --text-muted: #6b5a80;
+    --shadow: 0 8px 32px rgba(192,132,252,0.12);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    transition: background 0.3s, color 0.3s;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 240px;
+    min-height: 100vh;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    z-index: 100;
+    transition: transform 0.3s;
+  }
+  .sidebar-logo {
+    padding: 24px 20px 16px;
+    display: flex; align-items: center; gap: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo-icon {
+    width: 38px; height: 38px;
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .logo-text { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 18px; color: var(--pink); }
+  .logo-sub { font-size: 10px; color: var(--text-muted); letter-spacing: 1px; }
+  .sidebar-nav { flex: 1; padding: 16px 12px; overflow-y: auto; }
+  .nav-section { font-size: 10px; font-weight: 600; color: var(--text-muted); letter-spacing: 2px; text-transform: uppercase; padding: 12px 8px 6px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: var(--radius-sm);
+    cursor: pointer; font-size: 14px; font-weight: 500;
+    color: var(--text-muted); margin-bottom: 2px;
+    transition: all 0.2s; border: 1px solid transparent;
+  }
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active {
+    background: var(--pink-glow);
+    color: var(--pink);
+    border-color: var(--border);
+  }
+  .nav-item .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+  .sidebar-footer { padding: 16px; border-top: 1px solid var(--border); }
+  .user-card {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px; border-radius: var(--radius-sm);
+    background: var(--surface2);
+  }
+  .user-avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 14px;
+  }
+  .user-name { font-size: 13px; font-weight: 600; }
+  .user-role { font-size: 11px; color: var(--text-muted); }
+
+  /* MAIN */
+  .main {
+    margin-left: 240px;
+    flex: 1;
+    min-height: 100vh;
+    background: var(--bg);
+  }
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 28px;
+    display: flex; align-items: center; justify-content: space-between;
+    backdrop-filter: blur(12px);
+  }
+  .topbar-title { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; }
+  .topbar-right { display: flex; align-items: center; gap: 12px; }
+  .btn-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: var(--surface2); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 16px; transition: all 0.2s;
+    color: var(--text);
+  }
+  .btn-icon:hover { background: var(--pink-glow); border-color: var(--pink); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    color: #fff; border: none; border-radius: 10px;
+    padding: 8px 16px; font-size: 13px; font-weight: 600;
+    cursor: pointer; display: flex; align-items: center; gap: 6px;
+    transition: all 0.2s; font-family: 'DM Sans', sans-serif;
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 20px var(--pink-glow); }
+  .btn-secondary {
+    background: var(--surface2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 8px 14px; font-size: 13px; font-weight: 500;
+    cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.2s;
+  }
+  .btn-secondary:hover { border-color: var(--pink); color: var(--pink); }
+  .btn-danger {
+    background: rgba(248,113,113,0.1); color: var(--red);
+    border: 1px solid rgba(248,113,113,0.2); border-radius: 8px;
+    padding: 5px 10px; font-size: 12px; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; transition: all 0.2s;
+  }
+  .btn-danger:hover { background: rgba(248,113,113,0.2); }
+
+  /* PAGE */
+  .page { display: none; padding: 28px; animation: fadeIn 0.3s ease; }
+  .page.active { display: block; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+
+  /* CARDS */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+  }
+  .card-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .card-title { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; }
+  .card-subtitle { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+  /* STAT CARDS */
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    position: relative; overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .stat-card:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(0,0,0,0.3); }
+  .stat-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: var(--accent-color, linear-gradient(90deg, var(--pink), var(--purple)));
+  }
+  .stat-icon { font-size: 22px; margin-bottom: 12px; }
+  .stat-value { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 800; }
+  .stat-label { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+  .stat-change { font-size: 11px; margin-top: 6px; }
+  .stat-change.up { color: var(--green); }
+  .stat-change.down { color: var(--red); }
+
+  /* GRID LAYOUTS */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .grid-65-35 { display: grid; grid-template-columns: 1.8fr 1fr; gap: 20px; }
+
+  /* PROGRESS BAR */
+  .progress-bar { height: 8px; background: var(--surface3); border-radius: 4px; overflow: hidden; margin: 8px 0; }
+  .progress-fill { height: 100%; border-radius: 4px; transition: width 0.5s ease; }
+
+  /* BUDGET ITEMS */
+  .budget-item { margin-bottom: 16px; }
+  .budget-item-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .budget-item-label { font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 6px; }
+  .budget-item-amounts { font-size: 12px; color: var(--text-muted); }
+  .budget-item-amounts span { color: var(--pink); font-weight: 600; }
+
+  /* EXPENSE LIST */
+  .expense-list { display: flex; flex-direction: column; gap: 8px; }
+  .expense-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 14px; border-radius: var(--radius-sm);
+    background: var(--surface2); border: 1px solid var(--border);
+    transition: all 0.2s;
+  }
+  .expense-item:hover { border-color: var(--pink); background: var(--surface3); }
+  .expense-cat-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; flex-shrink: 0;
+  }
+  .expense-info { flex: 1; min-width: 0; }
+  .expense-name { font-size: 14px; font-weight: 500; }
+  .expense-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .expense-amount { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; color: var(--red); margin-right: 8px; }
+  .expense-actions { display: flex; gap: 4px; }
+  .btn-edit {
+    background: rgba(255,107,157,0.1); color: var(--pink);
+    border: 1px solid rgba(255,107,157,0.2); border-radius: 6px;
+    padding: 4px 8px; font-size: 11px; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; transition: all 0.2s;
+  }
+  .btn-edit:hover { background: rgba(255,107,157,0.2); }
+
+  /* CATEGORY BADGES */
+  .cat-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 500;
+  }
+
+  /* FORM */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1/-1; }
+  .form-label { font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .form-input, .form-select, .form-textarea {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); border-radius: var(--radius-sm);
+    padding: 10px 14px; font-size: 14px; font-family: 'DM Sans', sans-serif;
+    transition: all 0.2s; outline: none;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    border-color: var(--pink); box-shadow: 0 0 0 3px var(--pink-glow);
+  }
+  .form-textarea { resize: vertical; min-height: 80px; }
+  .form-select option { background: var(--surface2); }
+
+  /* SEARCH BAR */
+  .search-bar {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 8px 14px;
+    margin-bottom: 16px;
+  }
+  .search-bar input {
+    flex: 1; background: none; border: none; color: var(--text);
+    font-size: 14px; outline: none; font-family: 'DM Sans', sans-serif;
+  }
+  .search-bar input::placeholder { color: var(--text-muted); }
+
+  /* FILTER TABS */
+  .filter-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+  .filter-tab {
+    padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 500;
+    border: 1px solid var(--border); cursor: pointer; background: var(--surface2);
+    color: var(--text-muted); transition: all 0.2s;
+  }
+  .filter-tab.active, .filter-tab:hover { background: var(--pink-glow); color: var(--pink); border-color: var(--pink); }
+
+  /* CHART CONTAINERS */
+  .chart-container { position: relative; height: 220px; }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(4px); z-index: 200;
+    display: none; align-items: center; justify-content: center;
+    animation: fadeIn 0.2s;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 22px; padding: 28px; width: 500px; max-width: 95vw;
+    max-height: 90vh; overflow-y: auto;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.5);
+  }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; }
+  .modal-title { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; }
+  .modal-close { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; width: 30px; height: 30px; cursor: pointer; font-size: 16px; color: var(--text); display: flex; align-items: center; justify-content: center; }
+
+  /* GOAL CARD */
+  .goal-card {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px; margin-bottom: 14px;
+  }
+  .goal-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+  .goal-name { font-weight: 600; font-size: 15px; }
+  .goal-target { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+  .goal-pct { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: var(--pink); }
+
+  /* ROOMMATE */
+  .roommate-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px; background: var(--surface2); border-radius: var(--radius-sm);
+    border: 1px solid var(--border); margin-bottom: 8px;
+  }
+  .roommate-name { font-weight: 500; font-size: 14px; }
+  .owes-amount { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; }
+  .owes-amount.owe { color: var(--red); }
+  .owes-amount.receive { color: var(--green); }
+
+  /* NOTIFICATION */
+  .notif-item {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 12px; background: var(--surface2); border-radius: var(--radius-sm);
+    border: 1px solid var(--border); margin-bottom: 8px;
+  }
+  .notif-icon { font-size: 18px; flex-shrink: 0; }
+  .notif-text { font-size: 13px; line-height: 1.5; }
+  .notif-time { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+
+  /* FEE */
+  .fee-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 16px; background: var(--surface2); border-radius: var(--radius-sm);
+    border: 1px solid var(--border); margin-bottom: 8px;
+  }
+  .fee-status {
+    padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600;
+  }
+  .fee-status.paid { background: rgba(74,222,128,0.15); color: var(--green); }
+  .fee-status.pending { background: rgba(251,191,36,0.15); color: var(--yellow); }
+  .fee-status.upcoming { background: rgba(192,132,252,0.15); color: var(--purple); }
+
+  /* SURVIVAL SCORE */
+  .score-ring {
+    width: 100px; height: 100px; position: relative;
+    margin: 0 auto 12px;
+  }
+  .score-ring svg { transform: rotate(-90deg); }
+  .score-ring .ring-bg { fill: none; stroke: var(--surface3); stroke-width: 8; }
+  .score-ring .ring-fill { fill: none; stroke: url(#scoreGrad); stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 1s ease; }
+  .score-number { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: var(--pink); }
+
+  /* PARENT VIEW */
+  .parent-banner {
+    background: linear-gradient(135deg, rgba(255,107,157,0.15), rgba(192,132,252,0.15));
+    border: 1px solid rgba(255,107,157,0.3); border-radius: var(--radius);
+    padding: 16px 20px; margin-bottom: 20px;
+    display: flex; align-items: center; gap: 12px;
+  }
+
+  /* AI INSIGHT */
+  .ai-insight {
+    background: linear-gradient(135deg, rgba(45,212,191,0.1), rgba(192,132,252,0.1));
+    border: 1px solid rgba(45,212,191,0.2); border-radius: var(--radius-sm);
+    padding: 14px 16px; margin-bottom: 10px;
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .ai-icon { font-size: 18px; flex-shrink: 0; }
+  .ai-text { font-size: 13px; line-height: 1.6; }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 24px; right: 24px; z-index: 999;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px 18px;
+    display: flex; align-items: center; gap: 10px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    animation: slideIn 0.3s ease;
+    min-width: 220px;
+  }
+  @keyframes slideIn { from { transform: translateX(100px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+  .toast.hidden { display: none; }
+  .toast-icon { font-size: 18px; }
+  .toast-msg { font-size: 13px; font-weight: 500; }
+
+  /* WELCOME BANNER */
+  .welcome-banner {
+    background: linear-gradient(135deg, rgba(255,107,157,0.12) 0%, rgba(192,132,252,0.12) 50%, rgba(45,212,191,0.08) 100%);
+    border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 24px 28px; margin-bottom: 24px;
+    position: relative; overflow: hidden;
+  }
+  .welcome-banner::before {
+    content: '🌸';
+    position: absolute; right: 24px; top: 50%; transform: translateY(-50%);
+    font-size: 60px; opacity: 0.3;
+  }
+  .welcome-greeting { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800; }
+  .welcome-sub { color: var(--text-muted); font-size: 14px; margin-top: 4px; }
+  .welcome-month { display: inline-block; background: var(--pink-glow); color: var(--pink); border: 1px solid rgba(255,107,157,0.3); border-radius: 20px; padding: 4px 12px; font-size: 12px; font-weight: 600; margin-top: 10px; }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    .stats-grid { grid-template-columns: repeat(2,1fr); }
+    .grid-2, .grid-65-35 { grid-template-columns: 1fr; }
+    .sidebar { transform: translateX(-100%); }
+    .sidebar.open { transform: translateX(0); }
+    .main { margin-left: 0; }
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--surface); }
+  ::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--pink); }
+
+  /* MISC */
+  .section-header { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+  .badge { display: inline-flex; align-items: center; justify-content: center; background: var(--pink); color: #fff; border-radius: 10px; min-width: 18px; height: 18px; font-size: 10px; font-weight: 700; padding: 0 5px; }
+  .divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+  .empty-state { text-align: center; padding: 40px; color: var(--text-muted); }
+  .empty-state .empty-icon { font-size: 40px; margin-bottom: 10px; }
+  .tag { display: inline-block; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 2px 8px; font-size: 11px; }
+  .ml-auto { margin-left: auto; }
+  .mt-16 { margin-top: 16px; }
+  .mt-8 { margin-top: 8px; }
+  .flex { display: flex; }
+  .items-center { align-items: center; }
+  .gap-8 { gap: 8px; }
+  .gap-12 { gap: 12px; }
+  .text-muted { color: var(--text-muted); font-size: 13px; }
+  .text-pink { color: var(--pink); }
+  .text-green { color: var(--green); }
+  .text-red { color: var(--red); }
+  .font-bold { font-weight: 700; }
+  .mb-16 { margin-bottom: 16px; }
+  /* LOGIN PAGE */
+  .auth-page {
+    position: fixed; inset: 0; z-index: 1000;
+    background: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh;
+  }
+  .auth-page.hidden { display: none; }
+  .auth-bg {
+    position: absolute; inset: 0; overflow: hidden; pointer-events: none;
+  }
+  .auth-blob {
+    position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.25;
+  }
+  .auth-blob-1 { width: 400px; height: 400px; background: var(--pink); top: -100px; left: -100px; }
+  .auth-blob-2 { width: 350px; height: 350px; background: var(--purple); bottom: -80px; right: -80px; }
+  .auth-blob-3 { width: 250px; height: 250px; background: var(--teal); top: 50%; left: 50%; transform: translate(-50%,-50%); }
+  .auth-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 28px;
+    padding: 44px 40px;
+    width: 420px; max-width: 95vw;
+    position: relative; z-index: 1;
+    box-shadow: 0 32px 100px rgba(0,0,0,0.5);
+    animation: authSlideIn 0.5s cubic-bezier(0.16,1,0.3,1);
+  }
+  @keyframes authSlideIn { from { opacity:0; transform: translateY(30px) scale(0.97); } to { opacity:1; transform: translateY(0) scale(1); } }
+  .auth-logo { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; }
+  .auth-logo-icon {
+    width: 52px; height: 52px; border-radius: 16px;
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    display: flex; align-items: center; justify-content: center; font-size: 24px;
+    box-shadow: 0 8px 24px var(--pink-glow);
+  }
+  .auth-logo-text { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 800; color: var(--pink); }
+  .auth-logo-sub { font-size: 11px; color: var(--text-muted); letter-spacing: 1.5px; text-transform: uppercase; }
+  .auth-headline { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+  .auth-subline { font-size: 14px; color: var(--text-muted); margin-bottom: 28px; }
+  .auth-tabs { display: flex; gap: 4px; background: var(--surface2); border-radius: 12px; padding: 4px; margin-bottom: 24px; }
+  .auth-tab {
+    flex: 1; text-align: center; padding: 8px; border-radius: 9px;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+    color: var(--text-muted); transition: all 0.2s;
+  }
+  .auth-tab.active { background: var(--surface); color: var(--pink); box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+  .auth-form { display: flex; flex-direction: column; gap: 14px; }
+  .auth-form .form-input { padding: 12px 16px; font-size: 15px; }
+  .auth-btn {
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    color: #fff; border: none; border-radius: 12px;
+    padding: 14px; font-size: 15px; font-weight: 700;
+    cursor: pointer; font-family: 'DM Sans', sans-serif;
+    transition: all 0.2s; margin-top: 4px;
+    letter-spacing: 0.3px;
+  }
+  .auth-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px var(--pink-glow); }
+  .auth-divider { text-align: center; color: var(--text-muted); font-size: 12px; margin: 4px 0; }
+  .auth-error { background: rgba(248,113,113,0.12); border: 1px solid rgba(248,113,113,0.3); color: var(--red); border-radius: 10px; padding: 10px 14px; font-size: 13px; display: none; }
+  .auth-error.show { display: block; }
+  .auth-gender { display: flex; gap: 10px; }
+  .gender-opt {
+    flex: 1; padding: 10px; border-radius: 10px; text-align: center;
+    border: 1px solid var(--border); cursor: pointer; font-size: 13px;
+    background: var(--surface2); color: var(--text-muted); transition: all 0.2s;
+  }
+  .gender-opt.selected { border-color: var(--pink); color: var(--pink); background: var(--pink-glow); }
+  .auth-footer { text-align: center; margin-top: 20px; font-size: 12px; color: var(--text-muted); }
+
+  /* VOICE / QUICK ENTRY */
+  .voice-btn {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    border: none; cursor: pointer; font-size: 18px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 15px var(--pink-glow);
+    transition: all 0.2s;
+  }
+  .voice-btn:hover { transform: scale(1.1); }
+  .voice-btn.listening { animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 var(--pink-glow); } 50% { box-shadow: 0 0 0 12px transparent; } }
+
+  /* QUICK ENTRY MODAL */
+  .quick-entry-bar {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px 14px; margin-bottom: 16px;
+  }
+  .quick-entry-bar input {
+    flex: 1; background: none; border: none; color: var(--text);
+    font-size: 14px; outline: none; font-family: 'DM Sans', sans-serif;
+  }
+  .quick-entry-bar input::placeholder { color: var(--text-muted); }
+  .quick-hints { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .quick-hint {
+    padding: 3px 10px; border-radius: 20px; font-size: 11px;
+    background: var(--surface3); color: var(--text-muted);
+    cursor: pointer; border: 1px solid var(--border); transition: all 0.2s;
+  }
+  .quick-hint:hover { color: var(--pink); border-color: var(--pink); }
+</style>
+</head>
+<body>
+
+<!-- ===== AUTH PAGE ===== -->
+<div class="auth-page" id="auth-page">
+  <div class="auth-bg">
+    <div class="auth-blob auth-blob-1"></div>
+    <div class="auth-blob auth-blob-2"></div>
+    <div class="auth-blob auth-blob-3"></div>
+  </div>
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="auth-logo-icon">&#x1F4B0;</div>
+      <div>
+        <div class="auth-logo-text">PocketPal</div>
+        <div class="auth-logo-sub">Student Finance Manager</div>
+      </div>
+    </div>
+    <div class="auth-tabs">
+      <div class="auth-tab active" id="tab-login" onclick="switchAuthTab('login')">Login</div>
+      <div class="auth-tab" id="tab-signup" onclick="switchAuthTab('signup')">Sign Up</div>
+    </div>
+    <div id="auth-error" class="auth-error">&#x26A0;&#xFE0F; Invalid email or password. Please try again.</div>
+    <!-- LOGIN -->
+    <div id="form-login" class="auth-form">
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input type="email" class="form-input" id="login-email" placeholder="your@email.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" class="form-input" id="login-pass" placeholder="&#x2022;&#x2022;&#x2022;&#x2022;&#x2022;&#x2022;&#x2022;&#x2022;" onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <button class="auth-btn" onclick="doLogin()">&#x1F680; Login to PocketPal</button>
+      <div class="auth-divider">No account? <span style="color:var(--pink);cursor:pointer;font-weight:600" onclick="switchAuthTab('signup')">Create one free</span></div>
+    </div>
+    <!-- SIGNUP -->
+    <div id="form-signup" class="auth-form" style="display:none">
+      <div class="form-group">
+        <label class="form-label">Full Name *</label>
+        <input type="text" class="form-input" id="signup-name" placeholder="Your full name">
+      </div>
+      <div class="form-group">
+        <label class="form-label">College / Institute</label>
+        <input type="text" class="form-input" id="signup-college" placeholder="e.g. IIT Patna">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Course &amp; Year</label>
+        <input type="text" class="form-input" id="signup-course" placeholder="e.g. B.Tech CSE, 1st Year">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Monthly Budget (&#x20B9;)</label>
+        <input type="number" class="form-input" id="signup-budget" placeholder="10000" value="10000">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email *</label>
+        <input type="email" class="form-input" id="signup-email" placeholder="your@email.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password *</label>
+        <input type="password" class="form-input" id="signup-pass" placeholder="Min 6 characters" onkeydown="if(event.key==='Enter')doSignup()">
+      </div>
+      <button class="auth-btn" onclick="doSignup()">&#x2728; Create My Account</button>
+      <div class="auth-divider">Have an account? <span style="color:var(--pink);cursor:pointer;font-weight:600" onclick="switchAuthTab('login')">Login</span></div>
+    </div>
+    <div class="auth-footer">&#x1F512; All data stored locally &bull; Free forever</div>
+  </div>
+</div>
+<div id="app-wrapper" style="display:none;width:100%">
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">💰</div>
+    <div>
+      <div class="logo-text">PocketPal</div>
+      <div class="logo-sub">STUDENT FINANCE</div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section">Main</div>
+    <div class="nav-item active" onclick="navigate('dashboard',this)">
+      <span class="nav-icon">🏠</span> Dashboard
+    </div>
+    <div class="nav-item" onclick="navigate('expenses',this)">
+      <span class="nav-icon">💳</span> Expenses
+    </div>
+    <div class="nav-item" onclick="navigate('budget',this)">
+      <span class="nav-icon">🎯</span> Budget
+    </div>
+    <div class="nav-item" onclick="navigate('analytics',this)">
+      <span class="nav-icon">📊</span> Analytics
+    </div>
+    <div class="nav-section">Trackers</div>
+    <div class="nav-item" onclick="navigate('mess',this)">
+      <span class="nav-icon">🍽️</span> Mess Tracker
+    </div>
+    <div class="nav-item" onclick="navigate('travel',this)">
+      <span class="nav-icon">🚖</span> Travel
+    </div>
+    <div class="nav-item" onclick="navigate('laundry',this)">
+      <span class="nav-icon">🧺</span> Laundry
+    </div>
+    <div class="nav-item" onclick="navigate('academic',this)">
+      <span class="nav-icon">📚</span> Academic
+    </div>
+    <div class="nav-section">Tools</div>
+    <div class="nav-item" onclick="navigate('fees',this)">
+      <span class="nav-icon">🏫</span> Fee Manager
+    </div>
+    <div class="nav-item" onclick="navigate('roommate',this)">
+      <span class="nav-icon">🤝</span> Roommate Split
+    </div>
+    <div class="nav-item" onclick="navigate('goals',this)">
+      <span class="nav-icon">🌟</span> Savings Goals
+    </div>
+    <div class="nav-item" onclick="navigate('parent',this)">
+      <span class="nav-icon">👨‍👩‍👧</span> Parent View
+    </div>
+    <div class="nav-item" onclick="navigate('notifications',this)">
+      <span class="nav-icon">🔔</span> Notifications <span class="badge ml-auto">3</span>
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="user-avatar" id="sidebar-avatar">?</div>
+      <div style="flex:1;min-width:0">
+        <div class="user-name" id="sidebar-name">Student</div>
+        <div class="user-role" id="sidebar-role">Loading...</div>
+      </div>
+      <button onclick="doLogout()" title="Logout" style="background:none;border:none;cursor:pointer;font-size:16px;color:var(--text-muted)" title="Logout">&#x1F6AA;</button>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN CONTENT -->
+<main class="main">
+  <div class="topbar">
+    <div class="topbar-title" id="page-title">Dashboard</div>
+    <div class="topbar-right">
+      <button class="voice-btn" onclick="startVoice()" title="Voice Entry" id="voiceBtn">🎙️</button>
+      <button class="btn-icon" onclick="toggleTheme()" title="Toggle Theme">🌙</button>
+      <button class="btn-primary" onclick="openModal('addExpense')">➕ Add Expense</button>
+    </div>
+  </div>
+
+  <!-- ===== DASHBOARD ===== -->
+  <section class="page active" id="page-dashboard">
+    <div class="welcome-banner">
+      <div class="welcome-greeting">Good evening, <span id="user-display-name">Rahul</span>! 👋</div>
+      <div class="welcome-sub">Here's your financial overview for today</div>
+      <div class="welcome-month" id="current-month-badge">June 2026</div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card" style="--accent-color: linear-gradient(90deg,#ff6b9d,#f87171)">
+        <div class="stat-icon">💸</div>
+        <div class="stat-value" id="stat-total">₹0</div>
+        <div class="stat-label">Total Spent</div>
+        <div class="stat-change down" id="stat-total-change">This month</div>
+      </div>
+      <div class="stat-card" style="--accent-color: linear-gradient(90deg,#fbbf24,#f97316)">
+        <div class="stat-icon">🍔</div>
+        <div class="stat-value" id="stat-food">₹0</div>
+        <div class="stat-label">Food Expenses</div>
+        <div class="stat-change" id="stat-food-note">—</div>
+      </div>
+      <div class="stat-card" style="--accent-color: linear-gradient(90deg,#60a5fa,#2dd4bf)">
+        <div class="stat-icon">🚌</div>
+        <div class="stat-value" id="stat-travel">₹0</div>
+        <div class="stat-label">Travel Expenses</div>
+        <div class="stat-change" id="stat-travel-note">—</div>
+      </div>
+      <div class="stat-card" style="--accent-color: linear-gradient(90deg,#4ade80,#2dd4bf)">
+        <div class="stat-icon">💰</div>
+        <div class="stat-value" id="stat-savings">₹0</div>
+        <div class="stat-label">Savings This Month</div>
+        <div class="stat-change up" id="stat-savings-note">Great job!</div>
+      </div>
+    </div>
+
+    <div class="grid-65-35">
+      <div>
+        <!-- Recent Expenses -->
+        <div class="card mb-16">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Recent Expenses</div>
+              <div class="card-subtitle">Last 5 transactions</div>
+            </div>
+            <button class="btn-secondary" onclick="navigate('expenses',null)">View All</button>
+          </div>
+          <div class="expense-list" id="dashboard-recent-list">
+            <div class="empty-state"><div class="empty-icon">📭</div><div>No expenses yet. Add your first one!</div></div>
+          </div>
+        </div>
+        <!-- Budget Overview -->
+        <div class="card">
+          <div class="card-header">
+            <div><div class="card-title">Budget Overview</div><div class="card-subtitle">Monthly progress</div></div>
+          </div>
+          <div id="dashboard-budget-overview"></div>
+        </div>
+      </div>
+      <div>
+        <!-- Survival Score -->
+        <div class="card mb-16">
+          <div class="card-title" style="margin-bottom:16px">🎮 Hostel Survival Score</div>
+          <div class="score-ring">
+            <svg viewBox="0 0 100 100" width="100" height="100">
+              <defs>
+                <linearGradient id="scoreGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" style="stop-color:#ff6b9d"/>
+                  <stop offset="100%" style="stop-color:#c084fc"/>
+                </linearGradient>
+              </defs>
+              <circle class="ring-bg" cx="50" cy="50" r="42"/>
+              <circle class="ring-fill" cx="50" cy="50" r="42" id="score-ring-fill"
+                stroke-dasharray="264" stroke-dashoffset="100"/>
+            </svg>
+            <div class="score-number" id="score-number">73</div>
+          </div>
+          <div style="text-align:center;font-size:13px;color:var(--text-muted)">Budget Disciplined 🏆</div>
+          <div style="text-align:center;font-size:11px;color:var(--text-muted);margin-top:6px">Based on your spending habits</div>
+        </div>
+        <!-- AI Insights -->
+        <div class="card">
+          <div class="card-title" style="margin-bottom:12px">🤖 AI Insights</div>
+          <div class="ai-insight">
+            <div class="ai-icon">💡</div>
+            <div class="ai-text" id="ai-insight-1">Add expenses to get personalized spending insights!</div>
+          </div>
+          <div class="ai-insight">
+            <div class="ai-icon">📈</div>
+            <div class="ai-text" id="ai-insight-2">Your food budget performance will show here.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== EXPENSES ===== -->
+  <section class="page" id="page-expenses">
+    <div class="search-bar">
+      <span>🔍</span>
+      <input type="text" placeholder="Search expenses..." id="expense-search" oninput="renderExpenseList()">
+    </div>
+    <div class="filter-tabs" id="filter-tabs">
+      <div class="filter-tab active" onclick="setFilter('All',this)">All</div>
+      <div class="filter-tab" onclick="setFilter('Food',this)">🍔 Food</div>
+      <div class="filter-tab" onclick="setFilter('Hostel Rent',this)">🏠 Hostel Rent</div>
+      <div class="filter-tab" onclick="setFilter('Transport',this)">🚌 Transport</div>
+      <div class="filter-tab" onclick="setFilter('Shopping',this)">🛍️ Shopping</div>
+      <div class="filter-tab" onclick="setFilter('Study Materials',this)">📚 Study</div>
+      <div class="filter-tab" onclick="setFilter('Entertainment',this)">🎬 Entertainment</div>
+      <div class="filter-tab" onclick="setFilter('Laundry',this)">🧺 Laundry</div>
+      <div class="filter-tab" onclick="setFilter('Emergency',this)">🚨 Emergency</div>
+      <div class="filter-tab" onclick="setFilter('Miscellaneous',this)">📦 Misc</div>
+    </div>
+    <div class="flex gap-8 mb-16">
+      <select class="form-select" id="sort-select" onchange="renderExpenseList()" style="flex:0 0 auto;width:auto">
+        <option value="date-desc">Newest First</option>
+        <option value="date-asc">Oldest First</option>
+        <option value="amount-desc">Highest Amount</option>
+        <option value="amount-asc">Lowest Amount</option>
+      </select>
+      <div style="margin-left:auto;font-size:13px;color:var(--text-muted);align-self:center">
+        <span id="expense-count">0</span> expenses • Total: <span class="text-pink font-bold" id="filtered-total">₹0</span>
+      </div>
+    </div>
+    <div class="expense-list" id="expense-main-list">
+      <div class="empty-state"><div class="empty-icon">📭</div><div>No expenses found. Click + Add Expense!</div></div>
+    </div>
+  </section>
+
+  <!-- ===== BUDGET ===== -->
+  <section class="page" id="page-budget">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div><div class="card-title">Monthly Budget</div><div class="card-subtitle">Set your limits</div></div>
+        </div>
+        <div class="form-group mb-16">
+          <label class="form-label">Total Monthly Budget (₹)</label>
+          <input type="number" class="form-input" id="total-budget-input" placeholder="e.g. 10000" value="10000" oninput="saveBudget()">
+        </div>
+        <hr class="divider">
+        <div class="card-title" style="margin-bottom:14px;font-size:13px">Category Budgets</div>
+        <div id="category-budget-inputs"></div>
+        <button class="btn-primary" onclick="saveBudget()" style="width:100%;justify-content:center;margin-top:8px">💾 Save Budget</button>
+      </div>
+      <div>
+        <div class="card mb-16">
+          <div class="card-header">
+            <div><div class="card-title">Budget Progress</div></div>
+          </div>
+          <div id="budget-progress-list"></div>
+        </div>
+        <div class="card" style="background:linear-gradient(135deg,rgba(255,107,157,0.1),rgba(192,132,252,0.1))">
+          <div class="stat-icon">💰</div>
+          <div style="font-size:13px;color:var(--text-muted);margin-bottom:4px">Remaining Balance</div>
+          <div class="stat-value text-green" id="remaining-balance">₹10,000</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:6px" id="remaining-pct">100% of budget remaining</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== ANALYTICS ===== -->
+  <section class="page" id="page-analytics">
+    <div class="grid-2 mb-16">
+      <div class="card">
+        <div class="card-title" style="margin-bottom:14px">📊 Category Breakdown</div>
+        <div class="chart-container"><canvas id="pieChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:14px">📅 Monthly Spending</div>
+        <div class="chart-container"><canvas id="barChart"></canvas></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title" style="margin-bottom:14px">📈 Weekly Trend</div>
+      <div class="chart-container"><canvas id="lineChart"></canvas></div>
+    </div>
+  </section>
+
+  <!-- ===== MESS ===== -->
+  <section class="page" id="page-mess">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title" style="margin-bottom:16px">🍽️ Log Today's Meals</div>
+        <div style="margin-bottom:14px">
+          <label class="form-label" style="margin-bottom:8px;display:block">Which meals did you have today?</label>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="mess-breakfast" style="accent-color:var(--pink)"> Breakfast (₹<span id="price-b">35</span>)</label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="mess-lunch" style="accent-color:var(--pink)"> Lunch (₹<span id="price-l">55</span>)</label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="mess-dinner" style="accent-color:var(--pink)"> Dinner (₹<span id="price-d">55</span>)</label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Outside Food Expense (₹)</label>
+          <input type="number" class="form-input" id="outside-food" placeholder="0">
+        </div>
+        <button class="btn-primary" onclick="logMess()" style="margin-top:12px">✅ Log Today</button>
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:14px">📊 Mess Summary</div>
+        <div class="stat-card" style="margin-bottom:10px;--accent-color:linear-gradient(90deg,#ff6b9d,#c084fc)">
+          <div class="stat-label">Meals Attended (This Month)</div>
+          <div class="stat-value" id="mess-attended">0</div>
+        </div>
+        <div class="stat-card" style="margin-bottom:10px;--accent-color:linear-gradient(90deg,#4ade80,#2dd4bf)">
+          <div class="stat-label">Money Saved (Skipped Meals)</div>
+          <div class="stat-value text-green" id="mess-saved">₹0</div>
+        </div>
+        <div class="stat-card" style="--accent-color:linear-gradient(90deg,#fbbf24,#f97316)">
+          <div class="stat-label">Outside Food Spending</div>
+          <div class="stat-value" id="mess-outside">₹0</div>
+        </div>
+      </div>
+    </div>
+    <div class="card mt-16">
+      <div class="card-title" style="margin-bottom:12px">📆 Mess Log</div>
+      <div id="mess-log-list"><div class="text-muted" style="text-align:center;padding:20px">No logs yet</div></div>
+    </div>
+  </section>
+
+  <!-- ===== TRAVEL ===== -->
+  <section class="page" id="page-travel">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title" style="margin-bottom:16px">🚖 Log Travel Expense</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Mode</label>
+            <select class="form-select" id="travel-mode">
+              <option>Auto</option><option>Bus</option><option>Train</option><option>Cab</option><option>Bike</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Amount (₹)</label>
+            <input type="number" class="form-input" id="travel-amount" placeholder="0">
+          </div>
+          <div class="form-group">
+            <label class="form-label">From</label>
+            <input type="text" class="form-input" id="travel-from" placeholder="Hostel">
+          </div>
+          <div class="form-group">
+            <label class="form-label">To</label>
+            <input type="text" class="form-input" id="travel-to" placeholder="College">
+          </div>
+          <div class="form-group full">
+            <label class="form-label">Date</label>
+            <input type="date" class="form-input" id="travel-date">
+          </div>
+        </div>
+        <button class="btn-primary" onclick="logTravel()" style="margin-top:12px">➕ Add Travel</button>
+      </div>
+      <div>
+        <div class="stats-grid" style="grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
+          <div class="stat-card" style="--accent-color:linear-gradient(90deg,#f97316,#fbbf24)"><div class="stat-icon">🛺</div><div class="stat-value" id="t-auto">₹0</div><div class="stat-label">Auto</div></div>
+          <div class="stat-card" style="--accent-color:linear-gradient(90deg,#60a5fa,#2dd4bf)"><div class="stat-icon">🚌</div><div class="stat-value" id="t-bus">₹0</div><div class="stat-label">Bus</div></div>
+          <div class="stat-card" style="--accent-color:linear-gradient(90deg,#a78bfa,#c084fc)"><div class="stat-icon">🚂</div><div class="stat-value" id="t-train">₹0</div><div class="stat-label">Train</div></div>
+          <div class="stat-card" style="--accent-color:linear-gradient(90deg,#4ade80,#2dd4bf)"><div class="stat-icon">🚕</div><div class="stat-value" id="t-cab">₹0</div><div class="stat-label">Cab</div></div>
+        </div>
+        <div class="card"><div class="stat-label">Total Travel Spend</div><div class="stat-value" id="t-total">₹0</div></div>
+      </div>
+    </div>
+    <div class="card mt-16">
+      <div class="card-title" style="margin-bottom:12px">🗓️ Travel Log</div>
+      <div id="travel-log-list"><div class="text-muted" style="text-align:center;padding:20px">No travel logged yet</div></div>
+    </div>
+  </section>
+
+  <!-- ===== LAUNDRY ===== -->
+  <section class="page" id="page-laundry">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title" style="margin-bottom:16px">🧺 Log Laundry</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Number of Clothes</label>
+            <input type="number" class="form-input" id="laundry-count" placeholder="10">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Charges (₹)</label>
+            <input type="number" class="form-input" id="laundry-charge" placeholder="120">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Pickup Date</label>
+            <input type="date" class="form-input" id="laundry-pickup">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Delivery Date</label>
+            <input type="date" class="form-input" id="laundry-delivery">
+          </div>
+        </div>
+        <button class="btn-primary" onclick="logLaundry()" style="margin-top:12px">🧺 Add Laundry</button>
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:14px">📊 Laundry Summary</div>
+        <div style="margin-bottom:12px;padding:14px;background:var(--surface2);border-radius:10px">
+          <div class="text-muted" style="font-size:12px">Total Spending</div>
+          <div class="stat-value text-pink" id="laundry-total">₹0</div>
+        </div>
+        <div style="padding:14px;background:var(--surface2);border-radius:10px">
+          <div class="text-muted" style="font-size:12px">Avg Per Wash</div>
+          <div class="stat-value" id="laundry-avg">₹0</div>
+        </div>
+      </div>
+    </div>
+    <div class="card mt-16">
+      <div class="card-title" style="margin-bottom:12px">📋 Laundry History</div>
+      <div id="laundry-log"><div class="text-muted" style="text-align:center;padding:20px">No laundry logged yet</div></div>
+    </div>
+  </section>
+
+  <!-- ===== ACADEMIC ===== -->
+  <section class="page" id="page-academic">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title" style="margin-bottom:16px">📚 Add Academic Expense</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Type</label>
+            <select class="form-select" id="acad-type">
+              <option>Books</option><option>Course Subscription</option><option>Exam Fees</option><option>Stationery</option><option>Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Amount (₹)</label>
+            <input type="number" class="form-input" id="acad-amount">
+          </div>
+          <div class="form-group full">
+            <label class="form-label">Description</label>
+            <input type="text" class="form-input" id="acad-desc" placeholder="e.g. Data Structures by Cormen">
+          </div>
+        </div>
+        <button class="btn-primary" onclick="logAcademic()" style="margin-top:12px">📚 Add</button>
+      </div>
+      <div>
+        <div class="stats-grid" style="grid-template-columns:1fr 1fr;gap:10px">
+          <div class="stat-card" style="--accent-color:linear-gradient(90deg,#ff6b9d,#c084fc)"><div class="stat-icon">📖</div><div class="stat-value" id="acad-books">₹0</div><div class="stat-label">Books</div></div>
+          <div class="stat-card" style="--accent-color:linear-gradient(90deg,#60a5fa,#a78bfa)"><div class="stat-icon">💻</div><div class="stat-value" id="acad-course">₹0</div><div class="stat-label">Courses</div></div>
+          <div class="stat-card" style="--accent-color:linear-gradient(90deg,#fbbf24,#f97316)"><div class="stat-icon">📝</div><div class="stat-value" id="acad-exam">₹0</div><div class="stat-label">Exam Fees</div></div>
+          <div class="stat-card" style="--accent-color:linear-gradient(90deg,#4ade80,#2dd4bf)"><div class="stat-icon">✏️</div><div class="stat-value" id="acad-stat">₹0</div><div class="stat-label">Stationery</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="card mt-16">
+      <div class="card-title" style="margin-bottom:12px">🗂️ Academic Expenses</div>
+      <div id="academic-log"><div class="text-muted" style="text-align:center;padding:20px">No academic expenses yet</div></div>
+    </div>
+  </section>
+
+  <!-- ===== FEES ===== -->
+  <section class="page" id="page-fees">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title" style="margin-bottom:16px">🏫 Fee Management</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Fee Type</label>
+            <select class="form-select" id="fee-type">
+              <option>Tuition Fee</option><option>Hostel Fee</option><option>Exam Fee</option><option>Insurance</option><option>Library</option><option>Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Amount (₹)</label>
+            <input type="number" class="form-input" id="fee-amount">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Due Date</label>
+            <input type="date" class="form-input" id="fee-due">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Status</label>
+            <select class="form-select" id="fee-status">
+              <option>paid</option><option>pending</option><option>upcoming</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn-primary" onclick="addFee()" style="margin-top:12px">➕ Add Fee</button>
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:14px">Summary</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+          <div style="text-align:center;padding:14px;background:rgba(74,222,128,0.1);border-radius:12px;border:1px solid rgba(74,222,128,0.2)">
+            <div style="font-size:20px;font-weight:800;color:var(--green)" id="fee-paid-total">₹0</div>
+            <div style="font-size:11px;color:var(--text-muted)">Paid</div>
+          </div>
+          <div style="text-align:center;padding:14px;background:rgba(251,191,36,0.1);border-radius:12px;border:1px solid rgba(251,191,36,0.2)">
+            <div style="font-size:20px;font-weight:800;color:var(--yellow)" id="fee-pending-total">₹0</div>
+            <div style="font-size:11px;color:var(--text-muted)">Pending</div>
+          </div>
+          <div style="text-align:center;padding:14px;background:rgba(192,132,252,0.1);border-radius:12px;border:1px solid rgba(192,132,252,0.2)">
+            <div style="font-size:20px;font-weight:800;color:var(--purple)" id="fee-upcoming-total">₹0</div>
+            <div style="font-size:11px;color:var(--text-muted)">Upcoming</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card mt-16">
+      <div class="card-title" style="margin-bottom:12px">📋 Fee Records</div>
+      <div id="fee-list"><div class="text-muted" style="text-align:center;padding:20px">No fees added yet</div></div>
+    </div>
+  </section>
+
+  <!-- ===== ROOMMATE ===== -->
+  <section class="page" id="page-roommate">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title" style="margin-bottom:16px">🤝 Split Expense</div>
+        <div class="form-grid">
+          <div class="form-group full">
+            <label class="form-label">Description</label>
+            <input type="text" class="form-input" id="split-desc" placeholder="e.g. Pizza order">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Total Amount (₹)</label>
+            <input type="number" class="form-input" id="split-total">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Number of People</label>
+            <input type="number" class="form-input" id="split-people" value="2" min="2" oninput="updateSplitPreview()">
+          </div>
+          <div class="form-group full">
+            <label class="form-label">Split Type</label>
+            <select class="form-select" id="split-type" onchange="updateSplitPreview()">
+              <option>Equal</option><option>Custom</option>
+            </select>
+          </div>
+          <div class="form-group full" id="custom-names-group" style="display:none">
+            <label class="form-label">Enter Names</label>
+            <input type="text" class="form-input" id="split-names" placeholder="Rahul, Ravi, Priya">
+          </div>
+        </div>
+        <div class="ai-insight mt-16" id="split-preview">
+          <div class="ai-icon">💡</div>
+          <div class="ai-text">Enter amount and people to see split</div>
+        </div>
+        <button class="btn-primary" onclick="addSplit()" style="margin-top:12px">✂️ Add Split</button>
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:14px">👥 Settlement Summary</div>
+        <div id="roommate-summary"><div class="text-muted" style="text-align:center;padding:20px">Add splits to see summary</div></div>
+      </div>
+    </div>
+    <div class="card mt-16">
+      <div class="card-title" style="margin-bottom:12px">📋 Split History</div>
+      <div id="split-list"><div class="text-muted" style="text-align:center;padding:20px">No splits yet</div></div>
+    </div>
+  </section>
+
+  <!-- ===== GOALS ===== -->
+  <section class="page" id="page-goals">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title" style="margin-bottom:16px">🌟 New Savings Goal</div>
+        <div class="form-grid">
+          <div class="form-group full">
+            <label class="form-label">Goal Name</label>
+            <input type="text" class="form-input" id="goal-name" placeholder="e.g. New Laptop">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Target Amount (₹)</label>
+            <input type="number" class="form-input" id="goal-target">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Saved So Far (₹)</label>
+            <input type="number" class="form-input" id="goal-saved" value="0">
+          </div>
+          <div class="form-group full">
+            <label class="form-label">Icon</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <span class="filter-tab active" id="goal-icon-selected" data-icon="💻">💻</span>
+              <span class="filter-tab" onclick="selectGoalIcon('📱',this)">📱</span>
+              <span class="filter-tab" onclick="selectGoalIcon('✈️',this)">✈️</span>
+              <span class="filter-tab" onclick="selectGoalIcon('🎮',this)">🎮</span>
+              <span class="filter-tab" onclick="selectGoalIcon('📚',this)">📚</span>
+              <span class="filter-tab" onclick="selectGoalIcon('👟',this)">👟</span>
+              <span class="filter-tab" onclick="selectGoalIcon('🎸',this)">🎸</span>
+              <span class="filter-tab" onclick="selectGoalIcon('💰',this)">💰</span>
+            </div>
+          </div>
+        </div>
+        <button class="btn-primary" onclick="addGoal()" style="margin-top:12px">🌟 Add Goal</button>
+      </div>
+      <div>
+        <div id="goals-list"><div class="text-muted" style="text-align:center;padding:40px">No goals yet. Set one!</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== PARENT VIEW ===== -->
+  <section class="page" id="page-parent">
+    <div class="parent-banner">
+      <div style="font-size:30px">👨‍👩‍👧</div>
+      <div>
+        <div style="font-weight:700;font-size:16px">Parent View</div>
+        <div style="font-size:13px;color:var(--text-muted)">Read-only overview of <strong id="parent-student-name">Rahul</strong>'s finances</div>
+      </div>
+      <div style="margin-left:auto;background:rgba(74,222,128,0.1);border:1px solid rgba(74,222,128,0.3);border-radius:20px;padding:4px 12px;font-size:12px;color:var(--green)">🔒 View Only</div>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card" style="--accent-color:linear-gradient(90deg,#ff6b9d,#f87171)"><div class="stat-icon">💸</div><div class="stat-value" id="p-spent">₹0</div><div class="stat-label">Monthly Spending</div></div>
+      <div class="stat-card" style="--accent-color:linear-gradient(90deg,#4ade80,#2dd4bf)"><div class="stat-icon">💰</div><div class="stat-value" id="p-remaining">₹10,000</div><div class="stat-label">Remaining Balance</div></div>
+      <div class="stat-card" style="--accent-color:linear-gradient(90deg,#60a5fa,#a78bfa)"><div class="stat-icon">📊</div><div class="stat-value" id="p-budget-pct">0%</div><div class="stat-label">Budget Used</div></div>
+      <div class="stat-card" style="--accent-color:linear-gradient(90deg,#fbbf24,#4ade80)"><div class="stat-icon">🏆</div><div class="stat-value" id="p-savings">₹0</div><div class="stat-label">Savings This Month</div></div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title" style="margin-bottom:14px">Category-wise Spending</div>
+        <div id="parent-categories"></div>
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:14px">Recent Transactions</div>
+        <div id="parent-recent"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== NOTIFICATIONS ===== -->
+  <section class="page" id="page-notifications">
+    <div class="card">
+      <div class="card-title" style="margin-bottom:14px">🔔 Smart Notifications</div>
+      <div id="notif-list"></div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ===== ADD EXPENSE MODAL ===== -->
+<div class="modal-overlay" id="modal-addExpense">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title-text">➕ Add Expense</div>
+      <button class="modal-close" onclick="closeModal('addExpense')">✕</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px">
+      <button class="voice-btn" onclick="startVoice()" id="modalVoiceBtn" style="width:36px;height:36px;font-size:14px">🎙️</button>
+      <span style="font-size:12px;color:var(--text-muted)">Try voice: "Add 200 spent on food"</span>
+    </div>
+    <div class="form-grid">
+      <input type="hidden" id="edit-expense-id" value="">
+      <div class="form-group">
+        <label class="form-label">Amount (₹) *</label>
+        <input type="number" class="form-input" id="exp-amount" placeholder="0">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Category *</label>
+        <select class="form-select" id="exp-category">
+          <option>Food</option><option>Hostel Rent</option><option>Laundry</option>
+          <option>Transport</option><option>Shopping</option><option>Study Materials</option>
+          <option>Entertainment</option><option>Emergency</option><option>Miscellaneous</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Date *</label>
+        <input type="date" class="form-input" id="exp-date">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Payment Mode</label>
+        <select class="form-select" id="exp-mode">
+          <option>Cash</option><option>UPI</option><option>Card</option><option>Net Banking</option>
+        </select>
+      </div>
+      <div class="form-group full">
+        <label class="form-label">Notes</label>
+        <textarea class="form-textarea" id="exp-notes" placeholder="What did you spend on?"></textarea>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:20px">
+      <button class="btn-secondary" onclick="closeModal('addExpense')" style="flex:1">Cancel</button>
+      <button class="btn-primary" onclick="saveExpense()" style="flex:2;justify-content:center">💾 Save Expense</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast hidden" id="toast">
+  <div class="toast-icon" id="toast-icon">✅</div>
+  <div class="toast-msg" id="toast-msg">Saved!</div>
+</div>
+
+<script>
+// ===========================
+// STATE
+// ===========================
+let state = JSON.parse(localStorage.getItem('pocketpal') || 'null') || {
+  user: { name: 'Rahul Kumar', shortName: 'Rahul' },
+  expenses: [],
+  budget: { total: 10000, categories: { Food:3000,'Hostel Rent':2500,Laundry:300,Transport:800,Shopping:500,'Study Materials':500,Entertainment:400,Emergency:500,Miscellaneous:500 } },
+  mess: { logs: [], mealPrices: { breakfast:35, lunch:55, dinner:55 } },
+  travel: { logs: [] },
+  laundry: { logs: [] },
+  academic: { logs: [] },
+  fees: [],
+  splits: [],
+  goals: [],
+  currentFilter: 'All',
+};
+
+let charts = {};
+let editingExpenseId = null;
+let selectedGoalIcon = '💻';
+
+// ===========================
+// PERSIST
+// ===========================
+function save() {
+  const session = JSON.parse(localStorage.getItem('pocketpal_session') || 'null');
+  const key = session ? 'pocketpal_' + session.id : 'pocketpal_guest';
+  localStorage.setItem(key, JSON.stringify(state));
+}
+
+// ===========================
+// CATEGORY CONFIG
+// ===========================
+const CAT = {
+  'Food': { icon:'🍔', color:'#ff6b9d' },
+  'Hostel Rent': { icon:'🏠', color:'#c084fc' },
+  'Laundry': { icon:'🧺', color:'#60a5fa' },
+  'Transport': { icon:'🚌', color:'#2dd4bf' },
+  'Shopping': { icon:'🛍️', color:'#fbbf24' },
+  'Study Materials': { icon:'📚', color:'#a78bfa' },
+  'Entertainment': { icon:'🎬', color:'#f97316' },
+  'Emergency': { icon:'🚨', color:'#f87171' },
+  'Miscellaneous': { icon:'📦', color:'#94a3b8' },
+};
+
+// ===========================
+// NAVIGATION
+// ===========================
+function navigate(page, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  if (el) el.classList.add('active');
+  const titles = { dashboard:'Dashboard', expenses:'Expenses', budget:'Budget', analytics:'Analytics', mess:'Mess Tracker', travel:'Travel Tracker', laundry:'Laundry', academic:'Academic Expenses', fees:'Fee Manager', roommate:'Roommate Splitter', goals:'Savings Goals', parent:'Parent View', notifications:'Notifications' };
+  document.getElementById('page-title').textContent = titles[page] || page;
+  if (page === 'analytics') setTimeout(renderCharts, 100);
+  if (page === 'budget') renderBudgetPage();
+  if (page === 'parent') renderParentView();
+  if (page === 'dashboard') { renderDashboard(); }
+  if (page === 'goals') renderGoals();
+  if (page === 'fees') renderFees();
+  if (page === 'roommate') renderRoommate();
+  if (page === 'notifications') renderNotifications();
+}
+
+// ===========================
+// MODAL
+// ===========================
+function openModal(id) {
+  document.getElementById('modal-' + id).classList.add('active');
+  if (id === 'addExpense') {
+    document.getElementById('modal-title-text').textContent = '➕ Add Expense';
+    document.getElementById('edit-expense-id').value = '';
+    document.getElementById('exp-amount').value = '';
+    document.getElementById('exp-category').value = 'Food';
+    document.getElementById('exp-date').value = today();
+    document.getElementById('exp-notes').value = '';
+    document.getElementById('exp-mode').value = 'Cash';
+  }
+}
+function closeModal(id) { document.getElementById('modal-' + id).classList.remove('active'); }
+
+// ===========================
+// HELPERS
+// ===========================
+function today() { return new Date().toISOString().split('T')[0]; }
+function fmt(n) { return '₹' + Number(n).toLocaleString('en-IN'); }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+function showToast(msg, icon='✅') {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  document.getElementById('toast-icon').textContent = icon;
+  t.classList.remove('hidden');
+  setTimeout(() => t.classList.add('hidden'), 3000);
+}
+
+function totalSpent() { return state.expenses.reduce((s, e) => s + e.amount, 0); }
+function spentByCategory(cat) { return state.expenses.filter(e => e.category === cat).reduce((s, e) => s + e.amount, 0); }
+
+// ===========================
+// EXPENSES
+// ===========================
+function saveExpense() {
+  const amount = parseFloat(document.getElementById('exp-amount').value);
+  if (!amount || amount <= 0) { showToast('Please enter a valid amount', '⚠️'); return; }
+  const id = document.getElementById('edit-expense-id').value;
+  const exp = {
+    id: id || uid(),
+    amount,
+    category: document.getElementById('exp-category').value,
+    date: document.getElementById('exp-date').value || today(),
+    notes: document.getElementById('exp-notes').value,
+    mode: document.getElementById('exp-mode').value,
+  };
+  if (id) {
+    const idx = state.expenses.findIndex(e => e.id === id);
+    state.expenses[idx] = exp;
+    showToast('Expense updated!', '✏️');
+  } else {
+    state.expenses.unshift(exp);
+    showToast('Expense added!', '✅');
+  }
+  save();
+  closeModal('addExpense');
+  renderExpenseList();
+  renderDashboard();
+  checkBudgetAlerts();
+}
+
+function deleteExpense(id) {
+  if (!confirm('Delete this expense?')) return;
+  state.expenses = state.expenses.filter(e => e.id !== id);
+  save(); renderExpenseList(); renderDashboard();
+  showToast('Deleted', '🗑️');
+}
+
+function editExpense(id) {
+  const exp = state.expenses.find(e => e.id === id);
+  document.getElementById('edit-expense-id').value = id;
+  document.getElementById('exp-amount').value = exp.amount;
+  document.getElementById('exp-category').value = exp.category;
+  document.getElementById('exp-date').value = exp.date;
+  document.getElementById('exp-notes').value = exp.notes;
+  document.getElementById('exp-mode').value = exp.mode || 'Cash';
+  document.getElementById('modal-title-text').textContent = '✏️ Edit Expense';
+  openModal('addExpense');
+}
+
+function expenseCard(exp, compact=false) {
+  const cat = CAT[exp.category] || { icon:'📦', color:'#94a3b8' };
+  return `<div class="expense-item">
+    <div class="expense-cat-icon" style="background:${cat.color}22">${cat.icon}</div>
+    <div class="expense-info">
+      <div class="expense-name">${exp.notes || exp.category}</div>
+      <div class="expense-meta">${exp.category} • ${exp.date} • ${exp.mode || 'Cash'}</div>
+    </div>
+    <div class="expense-amount">${fmt(exp.amount)}</div>
+    ${!compact ? `<div class="expense-actions">
+      <button class="btn-edit" onclick="editExpense('${exp.id}')">✏️</button>
+      <button class="btn-danger" onclick="deleteExpense('${exp.id}')">🗑️</button>
+    </div>` : ''}
+  </div>`;
+}
+
+function renderExpenseList() {
+  const search = (document.getElementById('expense-search')?.value || '').toLowerCase();
+  const sortVal = document.getElementById('sort-select')?.value || 'date-desc';
+  let list = state.expenses.filter(e => {
+    const matchCat = state.currentFilter === 'All' || e.category === state.currentFilter;
+    const matchSearch = !search || e.notes?.toLowerCase().includes(search) || e.category.toLowerCase().includes(search);
+    return matchCat && matchSearch;
+  });
+  list = list.sort((a, b) => {
+    if (sortVal === 'date-desc') return new Date(b.date) - new Date(a.date);
+    if (sortVal === 'date-asc') return new Date(a.date) - new Date(b.date);
+    if (sortVal === 'amount-desc') return b.amount - a.amount;
+    if (sortVal === 'amount-asc') return a.amount - b.amount;
+  });
+  const el = document.getElementById('expense-main-list');
+  if (!el) return;
+  document.getElementById('expense-count').textContent = list.length;
+  document.getElementById('filtered-total').textContent = fmt(list.reduce((s, e) => s + e.amount, 0));
+  el.innerHTML = list.length ? list.map(e => expenseCard(e)).join('') : '<div class="empty-state"><div class="empty-icon">📭</div><div>No expenses found</div></div>';
+}
+
+function setFilter(cat, el) {
+  state.currentFilter = cat;
+  document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+  if (el) el.classList.add('active');
+  renderExpenseList();
+}
+
+// ===========================
+// DASHBOARD
+// ===========================
+function renderDashboard() {
+  const total = totalSpent();
+  const budget = state.budget.total;
+  const food = spentByCategory('Food');
+  const travel = spentByCategory('Transport');
+  const savings = Math.max(0, budget - total);
+
+  document.getElementById('stat-total').textContent = fmt(total);
+  document.getElementById('stat-food').textContent = fmt(food);
+  document.getElementById('stat-travel').textContent = fmt(travel);
+  document.getElementById('stat-savings').textContent = fmt(savings);
+
+  // Recent
+  const recent = state.expenses.slice(0, 5);
+  const recentEl = document.getElementById('dashboard-recent-list');
+  recentEl.innerHTML = recent.length ? recent.map(e => expenseCard(e, true)).join('') : '<div class="empty-state"><div class="empty-icon">📭</div><div>No expenses yet</div></div>';
+
+  // Budget progress
+  const budgetEl = document.getElementById('dashboard-budget-overview');
+  budgetEl.innerHTML = Object.entries(state.budget.categories).slice(0,5).map(([cat, budg]) => {
+    const spent = spentByCategory(cat);
+    const pct = Math.min(100, (spent / budg) * 100);
+    const color = pct > 90 ? '#f87171' : pct > 70 ? '#fbbf24' : '#4ade80';
+    return `<div class="budget-item">
+      <div class="budget-item-header">
+        <div class="budget-item-label">${CAT[cat]?.icon} ${cat}</div>
+        <div class="budget-item-amounts">${fmt(spent)} / <span>${fmt(budg)}</span></div>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${color}"></div></div>
+    </div>`;
+  }).join('');
+
+  // Score
+  const score = Math.max(0, Math.round(100 - (total / budget) * 60 + (savings > 0 ? 10 : 0)));
+  const clamped = Math.min(100, Math.max(0, score));
+  document.getElementById('score-number').textContent = clamped;
+  const offset = 264 - (264 * clamped / 100);
+  document.getElementById('score-ring-fill').style.strokeDashoffset = offset;
+
+  // AI insights
+  const foodBudget = state.budget.categories['Food'] || 3000;
+  const foodPct = Math.round((food / foodBudget) * 100);
+  document.getElementById('ai-insight-1').textContent = total === 0
+    ? 'Add expenses to get personalized spending insights!'
+    : `You have spent ${fmt(total)} this month. ${savings > 0 ? `Great! You still have ${fmt(savings)} left.` : 'You have exceeded your budget!'}`;
+  document.getElementById('ai-insight-2').textContent = food > 0
+    ? `Food is ${foodPct}% of your food budget. ${foodPct > 80 ? '⚠️ Control food spending!' : '👍 Good food budget management!'}`
+    : 'Your food budget performance will show here once you add food expenses.';
+
+  // Month badge
+  const now = new Date();
+  document.getElementById('current-month-badge').textContent = now.toLocaleString('en-IN', {month:'long', year:'numeric'});
+  document.getElementById('user-display-name').textContent = state.user.shortName;
+  document.getElementById('sidebar-name').textContent = state.user.name;
+  const av = document.getElementById('sidebar-avatar');
+  if (av) av.textContent = (state.user.shortName || state.user.name || 'S').charAt(0).toUpperCase();
+}
+
+// ===========================
+// BUDGET
+// ===========================
+function renderBudgetPage() {
+  document.getElementById('total-budget-input').value = state.budget.total;
+  const inputsEl = document.getElementById('category-budget-inputs');
+  inputsEl.innerHTML = Object.entries(state.budget.categories).map(([cat, val]) => `
+    <div class="form-group" style="margin-bottom:10px">
+      <label class="form-label">${CAT[cat]?.icon} ${cat}</label>
+      <input type="number" class="form-input" data-cat="${cat}" value="${val}" oninput="saveBudget()" style="padding:8px 12px">
+    </div>
+  `).join('');
+  updateBudgetProgress();
+}
+
+function saveBudget() {
+  state.budget.total = parseFloat(document.getElementById('total-budget-input')?.value) || 10000;
+  document.querySelectorAll('[data-cat]').forEach(inp => {
+    state.budget.categories[inp.dataset.cat] = parseFloat(inp.value) || 0;
+  });
+  save();
+  updateBudgetProgress();
+}
+
+function updateBudgetProgress() {
+  const total = totalSpent();
+  const budget = state.budget.total;
+  const remaining = budget - total;
+  const pct = Math.round((total / budget) * 100);
+  document.getElementById('remaining-balance').textContent = fmt(Math.max(0, remaining));
+  document.getElementById('remaining-pct').textContent = `${Math.max(0, 100 - pct)}% of budget remaining`;
+
+  const progressEl = document.getElementById('budget-progress-list');
+  if (!progressEl) return;
+  progressEl.innerHTML = Object.entries(state.budget.categories).map(([cat, budg]) => {
+    const spent = spentByCategory(cat);
+    const p = Math.min(100, budg > 0 ? (spent / budg) * 100 : 0);
+    const color = p > 90 ? '#f87171' : p > 70 ? '#fbbf24' : '#4ade80';
+    const warn = p > 90 ? '⚠️' : '';
+    return `<div class="budget-item">
+      <div class="budget-item-header">
+        <div class="budget-item-label">${CAT[cat]?.icon} ${cat} ${warn}</div>
+        <div class="budget-item-amounts">${fmt(spent)} / <span>${fmt(budg)}</span></div>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${p}%;background:${color}"></div></div>
+      <div style="font-size:11px;color:${p>90?'var(--red)':'var(--text-muted)'}">Remaining: ${fmt(Math.max(0,budg-spent))}</div>
+    </div>`;
+  }).join('');
+}
+
+function checkBudgetAlerts() {
+  Object.entries(state.budget.categories).forEach(([cat, budg]) => {
+    const spent = spentByCategory(cat);
+    if (spent >= budg * 0.9) showToast(`⚠️ ${cat} budget is almost full!`, '⚠️');
+  });
+}
+
+// ===========================
+// CHARTS
+// ===========================
+function renderCharts() {
+  const cats = Object.keys(CAT);
+  const catSpend = cats.map(c => spentByCategory(c));
+  const catColors = cats.map(c => CAT[c].color);
+
+  if (charts.pie) charts.pie.destroy();
+  const pieCtx = document.getElementById('pieChart')?.getContext('2d');
+  if (pieCtx) {
+    charts.pie = new Chart(pieCtx, {
+      type: 'doughnut',
+      data: { labels: cats, datasets: [{ data: catSpend, backgroundColor: catColors, borderWidth: 2, borderColor: '#13131f' }] },
+      options: { responsive:true, maintainAspectRatio:false, plugins: { legend: { position:'right', labels: { color:'#8b7fa0', font:{size:11} } } } }
+    });
+  }
+
+  // Monthly bar (last 6 months)
+  const months = [];
+  const monthSpend = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(); d.setMonth(d.getMonth() - i);
+    const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+    months.push(d.toLocaleString('default',{month:'short'}));
+    monthSpend.push(state.expenses.filter(e => e.date?.startsWith(key)).reduce((s,e)=>s+e.amount,0));
+  }
+  if (charts.bar) charts.bar.destroy();
+  const barCtx = document.getElementById('barChart')?.getContext('2d');
+  if (barCtx) {
+    charts.bar = new Chart(barCtx, {
+      type: 'bar',
+      data: { labels: months, datasets: [{ label:'Spending', data: monthSpend, backgroundColor: 'rgba(255,107,157,0.7)', borderRadius: 8 }] },
+      options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ x:{ticks:{color:'#8b7fa0'}}, y:{ticks:{color:'#8b7fa0',callback:v=>'₹'+v}} } }
+    });
+  }
+
+  // Weekly line
+  const weeks = ['Week 1','Week 2','Week 3','Week 4'];
+  const now = new Date();
+  const weeklyData = [1,2,3,4].map(w => {
+    return state.expenses.filter(e => {
+      if (!e.date) return false;
+      const d = new Date(e.date);
+      return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear() && Math.ceil(d.getDate()/7) === w;
+    }).reduce((s,e)=>s+e.amount,0);
+  });
+  if (charts.line) charts.line.destroy();
+  const lineCtx = document.getElementById('lineChart')?.getContext('2d');
+  if (lineCtx) {
+    charts.line = new Chart(lineCtx, {
+      type: 'line',
+      data: { labels: weeks, datasets: [{ label:'Weekly Spend', data: weeklyData, borderColor:'#ff6b9d', backgroundColor:'rgba(255,107,157,0.1)', fill:true, tension:0.4, pointBackgroundColor:'#ff6b9d' }] },
+      options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ x:{ticks:{color:'#8b7fa0'}}, y:{ticks:{color:'#8b7fa0',callback:v=>'₹'+v}} } }
+    });
+  }
+}
+
+// ===========================
+// MESS
+// ===========================
+function logMess() {
+  const breakfast = document.getElementById('mess-breakfast').checked;
+  const lunch = document.getElementById('mess-lunch').checked;
+  const dinner = document.getElementById('mess-dinner').checked;
+  const outside = parseFloat(document.getElementById('outside-food').value) || 0;
+  const p = state.mess.mealPrices;
+  const cost = (breakfast ? p.breakfast : 0) + (lunch ? p.lunch : 0) + (dinner ? p.dinner : 0);
+  const skipped = (!breakfast ? p.breakfast : 0) + (!lunch ? p.lunch : 0) + (!dinner ? p.dinner : 0);
+  state.mess.logs.push({ date: today(), breakfast, lunch, dinner, outside, cost, skipped });
+  save();
+  renderMessSummary();
+  showToast('Mess log saved!', '🍽️');
+}
+
+function renderMessSummary() {
+  const logs = state.mess.logs;
+  const attended = logs.reduce((s,l) => s + (l.breakfast?1:0)+(l.lunch?1:0)+(l.dinner?1:0), 0);
+  const saved = logs.reduce((s,l) => s + l.skipped, 0);
+  const outside = logs.reduce((s,l) => s + (l.outside||0), 0);
+  document.getElementById('mess-attended').textContent = attended;
+  document.getElementById('mess-saved').textContent = fmt(saved);
+  document.getElementById('mess-outside').textContent = fmt(outside);
+  const logEl = document.getElementById('mess-log-list');
+  logEl.innerHTML = logs.length ? [...logs].reverse().slice(0,10).map(l => `
+    <div class="expense-item">
+      <div style="font-size:20px">🍽️</div>
+      <div class="expense-info">
+        <div class="expense-name">${l.date} — ${[l.breakfast&&'Breakfast',l.lunch&&'Lunch',l.dinner&&'Dinner'].filter(Boolean).join(', ') || 'No mess'}</div>
+        <div class="expense-meta">Mess cost: ${fmt(l.cost)} • Saved: ${fmt(l.skipped)} • Outside: ${fmt(l.outside||0)}</div>
+      </div>
+    </div>`).join('') : '<div class="text-muted" style="text-align:center;padding:20px">No logs yet</div>';
+}
+
+// ===========================
+// TRAVEL
+// ===========================
+function logTravel() {
+  const mode = document.getElementById('travel-mode').value;
+  const amount = parseFloat(document.getElementById('travel-amount').value);
+  if (!amount) { showToast('Enter amount', '⚠️'); return; }
+  state.travel.logs.push({ mode, amount, from: document.getElementById('travel-from').value, to: document.getElementById('travel-to').value, date: document.getElementById('travel-date').value || today() });
+  save(); renderTravelSummary(); showToast('Travel logged!', '🚖');
+}
+
+function renderTravelSummary() {
+  const logs = state.travel.logs;
+  const byMode = m => logs.filter(l => l.mode === m).reduce((s,l)=>s+l.amount,0);
+  const total = logs.reduce((s,l)=>s+l.amount,0);
+  ['auto','bus','train','cab'].forEach(m => { const el = document.getElementById('t-'+m); if(el) el.textContent = fmt(byMode(m.charAt(0).toUpperCase()+m.slice(1))); });
+  document.getElementById('t-total').textContent = fmt(total);
+  const logEl = document.getElementById('travel-log-list');
+  logEl.innerHTML = logs.length ? [...logs].reverse().map(l => `
+    <div class="expense-item">
+      <div style="font-size:20px">${{Auto:'🛺',Bus:'🚌',Train:'🚂',Cab:'🚕',Bike:'🏍️'}[l.mode]||'🚗'}</div>
+      <div class="expense-info"><div class="expense-name">${l.from} → ${l.to}</div><div class="expense-meta">${l.mode} • ${l.date}</div></div>
+      <div class="expense-amount">${fmt(l.amount)}</div>
+    </div>`).join('') : '<div class="text-muted" style="text-align:center;padding:20px">No travel logged</div>';
+}
+
+// ===========================
+// LAUNDRY
+// ===========================
+function logLaundry() {
+  const count = parseInt(document.getElementById('laundry-count').value);
+  const charge = parseFloat(document.getElementById('laundry-charge').value);
+  if (!charge) { showToast('Enter charge', '⚠️'); return; }
+  state.laundry.logs.push({ count, charge, pickup: document.getElementById('laundry-pickup').value, delivery: document.getElementById('laundry-delivery').value });
+  save(); renderLaundrySummary(); showToast('Laundry logged!', '🧺');
+}
+
+function renderLaundrySummary() {
+  const logs = state.laundry.logs;
+  const total = logs.reduce((s,l)=>s+(l.charge||0),0);
+  const avg = logs.length ? Math.round(total/logs.length) : 0;
+  document.getElementById('laundry-total').textContent = fmt(total);
+  document.getElementById('laundry-avg').textContent = fmt(avg);
+  const logEl = document.getElementById('laundry-log');
+  logEl.innerHTML = logs.length ? [...logs].reverse().map(l => `
+    <div class="expense-item">
+      <div style="font-size:20px">🧺</div>
+      <div class="expense-info"><div class="expense-name">${l.count || '?'} clothes</div><div class="expense-meta">Pickup: ${l.pickup||'N/A'} • Delivery: ${l.delivery||'N/A'}</div></div>
+      <div class="expense-amount">${fmt(l.charge)}</div>
+    </div>`).join('') : '<div class="text-muted" style="text-align:center;padding:20px">No laundry logged</div>';
+}
+
+// ===========================
+// ACADEMIC
+// ===========================
+function logAcademic() {
+  const type = document.getElementById('acad-type').value;
+  const amount = parseFloat(document.getElementById('acad-amount').value);
+  if (!amount) { showToast('Enter amount', '⚠️'); return; }
+  state.academic.logs.push({ type, amount, desc: document.getElementById('acad-desc').value, date: today() });
+  save(); renderAcademicSummary(); showToast('Academic expense logged!', '📚');
+}
+
+function renderAcademicSummary() {
+  const logs = state.academic.logs;
+  const byType = t => logs.filter(l=>l.type===t).reduce((s,l)=>s+l.amount,0);
+  document.getElementById('acad-books').textContent = fmt(byType('Books'));
+  document.getElementById('acad-course').textContent = fmt(byType('Course Subscription'));
+  document.getElementById('acad-exam').textContent = fmt(byType('Exam Fees'));
+  document.getElementById('acad-stat').textContent = fmt(byType('Stationery'));
+  const logEl = document.getElementById('academic-log');
+  logEl.innerHTML = logs.length ? [...logs].reverse().map(l=>`
+    <div class="expense-item">
+      <div style="font-size:20px">📚</div>
+      <div class="expense-info"><div class="expense-name">${l.desc||l.type}</div><div class="expense-meta">${l.type} • ${l.date}</div></div>
+      <div class="expense-amount">${fmt(l.amount)}</div>
+    </div>`).join('') : '<div class="text-muted" style="text-align:center;padding:20px">No academic expenses yet</div>';
+}
+
+// ===========================
+// FEES
+// ===========================
+function addFee() {
+  const amount = parseFloat(document.getElementById('fee-amount').value);
+  if (!amount) { showToast('Enter amount', '⚠️'); return; }
+  state.fees.push({ id:uid(), type: document.getElementById('fee-type').value, amount, due: document.getElementById('fee-due').value, status: document.getElementById('fee-status').value });
+  save(); renderFees(); showToast('Fee added!', '🏫');
+}
+
+function renderFees() {
+  const fees = state.fees;
+  const byStatus = s => fees.filter(f=>f.status===s).reduce((t,f)=>t+f.amount,0);
+  document.getElementById('fee-paid-total').textContent = fmt(byStatus('paid'));
+  document.getElementById('fee-pending-total').textContent = fmt(byStatus('pending'));
+  document.getElementById('fee-upcoming-total').textContent = fmt(byStatus('upcoming'));
+  const listEl = document.getElementById('fee-list');
+  listEl.innerHTML = fees.length ? fees.map(f=>`
+    <div class="fee-item">
+      <div>
+        <div style="font-weight:600;font-size:14px">${f.type}</div>
+        <div style="font-size:11px;color:var(--text-muted)">Due: ${f.due||'N/A'}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span style="font-family:'Syne',sans-serif;font-weight:700">${fmt(f.amount)}</span>
+        <span class="fee-status ${f.status}">${f.status.charAt(0).toUpperCase()+f.status.slice(1)}</span>
+        <button class="btn-danger" onclick="deleteFee('${f.id}')">🗑️</button>
+      </div>
+    </div>`).join('') : '<div class="text-muted" style="text-align:center;padding:20px">No fees added yet</div>';
+}
+
+function deleteFee(id) { state.fees = state.fees.filter(f=>f.id!==id); save(); renderFees(); }
+
+// ===========================
+// ROOMMATE SPLITTER
+// ===========================
+function updateSplitPreview() {
+  const total = parseFloat(document.getElementById('split-total')?.value) || 0;
+  const people = parseInt(document.getElementById('split-people')?.value) || 2;
+  const type = document.getElementById('split-type')?.value;
+  const customGroup = document.getElementById('custom-names-group');
+  if (customGroup) customGroup.style.display = type === 'Custom' ? 'block' : 'none';
+  if (total > 0) {
+    const each = (total / people).toFixed(2);
+    document.getElementById('split-preview').innerHTML = `<div class="ai-icon">💡</div><div class="ai-text">Total: ${fmt(total)} ÷ ${people} people = <strong>${fmt(each)}</strong> each</div>`;
+  }
+}
+
+function addSplit() {
+  const desc = document.getElementById('split-desc').value;
+  const total = parseFloat(document.getElementById('split-total').value);
+  const people = parseInt(document.getElementById('split-people').value) || 2;
+  if (!desc || !total) { showToast('Fill description and amount', '⚠️'); return; }
+  const names = document.getElementById('split-names').value.split(',').map(n=>n.trim()).filter(Boolean);
+  state.splits.push({ id:uid(), desc, total, people, names, each: total/people, date: today() });
+  save(); renderRoommate(); showToast('Split added!', '✂️');
+}
+
+function renderRoommate() {
+  const listEl = document.getElementById('split-list');
+  listEl.innerHTML = state.splits.length ? [...state.splits].reverse().map(s=>`
+    <div class="expense-item">
+      <div style="font-size:20px">🤝</div>
+      <div class="expense-info">
+        <div class="expense-name">${s.desc}</div>
+        <div class="expense-meta">${s.people} people • ${fmt(s.each)} each • ${s.date}</div>
+        ${s.names.length ? `<div class="expense-meta">${s.names.join(', ')}</div>` : ''}
+      </div>
+      <div class="expense-amount">${fmt(s.total)}</div>
+      <button class="btn-danger" onclick="deleteSplit('${s.id}')">🗑️</button>
+    </div>`).join('') : '<div class="text-muted" style="text-align:center;padding:20px">No splits yet</div>';
+
+  // Summary
+  const summaryEl = document.getElementById('roommate-summary');
+  if (state.splits.length) {
+    const total = state.splits.reduce((s,sp)=>s+sp.total,0);
+    const myShare = state.splits.reduce((s,sp)=>s+sp.each,0);
+    summaryEl.innerHTML = `
+      <div style="margin-bottom:10px;padding:14px;background:var(--surface2);border-radius:10px">
+        <div style="font-size:12px;color:var(--text-muted)">Total Group Expenses</div>
+        <div class="stat-value">${fmt(total)}</div>
+      </div>
+      <div style="padding:14px;background:rgba(255,107,157,0.1);border-radius:10px;border:1px solid rgba(255,107,157,0.2)">
+        <div style="font-size:12px;color:var(--text-muted)">Your Share</div>
+        <div class="stat-value text-pink">${fmt(myShare)}</div>
+      </div>`;
+  } else {
+    summaryEl.innerHTML = '<div class="text-muted" style="text-align:center;padding:20px">Add splits to see summary</div>';
+  }
+}
+
+function deleteSplit(id) { state.splits = state.splits.filter(s=>s.id!==id); save(); renderRoommate(); }
+
+// ===========================
+// GOALS
+// ===========================
+function selectGoalIcon(icon, el) {
+  selectedGoalIcon = icon;
+  document.getElementById('goal-icon-selected').textContent = icon;
+  document.querySelectorAll('[data-icon]').forEach(e=>e.classList.remove('active'));
+}
+
+function addGoal() {
+  const name = document.getElementById('goal-name').value;
+  const target = parseFloat(document.getElementById('goal-target').value);
+  const saved = parseFloat(document.getElementById('goal-saved').value) || 0;
+  if (!name || !target) { showToast('Enter name and target', '⚠️'); return; }
+  state.goals.push({ id:uid(), name, target, saved, icon: selectedGoalIcon });
+  save(); renderGoals(); showToast('Goal added!', '🌟');
+}
+
+function addToGoal(id, amount) {
+  const goal = state.goals.find(g=>g.id===id);
+  if (goal) { goal.saved = Math.min(goal.target, goal.saved + amount); save(); renderGoals(); showToast(`+${fmt(amount)} added to goal!`, '💰'); }
+}
+
+function deleteGoal(id) { state.goals = state.goals.filter(g=>g.id!==id); save(); renderGoals(); }
+
+function renderGoals() {
+  const el = document.getElementById('goals-list');
+  el.innerHTML = state.goals.length ? state.goals.map(g => {
+    const pct = Math.round((g.saved/g.target)*100);
+    const color = pct >= 100 ? '#4ade80' : pct >= 50 ? '#fbbf24' : '#ff6b9d';
+    return `<div class="goal-card">
+      <div class="goal-header">
+        <div>
+          <div class="goal-name">${g.icon} ${g.name}</div>
+          <div class="goal-target">${fmt(g.saved)} / ${fmt(g.target)}</div>
+        </div>
+        <div class="goal-pct" style="color:${color}">${pct}%</div>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${color}"></div></div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <input type="number" placeholder="Add amount" id="goal-add-${g.id}" style="flex:1" class="form-input" style="padding:6px 10px;font-size:12px">
+        <button class="btn-primary" onclick="addToGoal('${g.id}', parseFloat(document.getElementById('goal-add-${g.id}').value)||0)" style="padding:6px 12px;font-size:12px">➕</button>
+        <button class="btn-danger" onclick="deleteGoal('${g.id}')">🗑️</button>
+      </div>
+      ${pct >= 100 ? '<div style="text-align:center;color:var(--green);font-weight:700;margin-top:8px">🎉 Goal Achieved!</div>' : ''}
+    </div>`;
+  }).join('') : '<div class="text-muted" style="text-align:center;padding:40px">No goals yet. Set one!</div>';
+}
+
+// ===========================
+// PARENT VIEW
+// ===========================
+function renderParentView() {
+  const total = totalSpent();
+  const budget = state.budget.total;
+  const savings = Math.max(0, budget - total);
+  document.getElementById('p-spent').textContent = fmt(total);
+  document.getElementById('p-remaining').textContent = fmt(Math.max(0, budget - total));
+  document.getElementById('p-budget-pct').textContent = Math.round((total/budget)*100) + '%';
+  document.getElementById('p-savings').textContent = fmt(savings);
+  document.getElementById('parent-student-name').textContent = state.user.shortName;
+
+  const catEl = document.getElementById('parent-categories');
+  catEl.innerHTML = Object.entries(state.budget.categories).map(([cat, budg]) => {
+    const spent = spentByCategory(cat);
+    const pct = Math.min(100, budg > 0 ? (spent/budg)*100 : 0);
+    const color = pct > 90 ? '#f87171' : pct > 70 ? '#fbbf24' : '#4ade80';
+    return `<div class="budget-item">
+      <div class="budget-item-header">
+        <div class="budget-item-label">${CAT[cat]?.icon} ${cat}</div>
+        <div class="budget-item-amounts">${fmt(spent)} / <span>${fmt(budg)}</span></div>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${color}"></div></div>
+    </div>`;
+  }).join('');
+
+  const recentEl = document.getElementById('parent-recent');
+  recentEl.innerHTML = state.expenses.slice(0,8).map(e => expenseCard(e, true)).join('') || '<div class="text-muted" style="text-align:center;padding:20px">No recent expenses</div>';
+}
+
+// ===========================
+// NOTIFICATIONS
+// ===========================
+function renderNotifications() {
+  const notifs = [];
+  const total = totalSpent();
+  const budget = state.budget.total;
+  const pct = (total / budget) * 100;
+
+  if (pct > 80) notifs.push({ icon:'⚠️', text:`You've used ${Math.round(pct)}% of your monthly budget. Only ${fmt(budget-total)} remaining.`, time:'Just now' });
+  Object.entries(state.budget.categories).forEach(([cat, budg]) => {
+    const spent = spentByCategory(cat);
+    if (budg > 0 && spent/budg > 0.9) notifs.push({ icon:'🔴', text:`${cat} budget almost exhausted! Spent ${fmt(spent)} of ${fmt(budg)}.`, time:'Today' });
+  });
+  notifs.push({ icon:'🏠', text:'Hostel rent is due on 1st of next month. Don\'t forget!', time:'Reminder' });
+  notifs.push({ icon:'📚', text:'Mid-semester exam fee payment deadline is approaching.', time:'This week' });
+  notifs.push({ icon:'🧺', text:'You haven\'t logged laundry this week. Time to drop off clothes?', time:'Reminder' });
+
+  const el = document.getElementById('notif-list');
+  el.innerHTML = notifs.map(n=>`
+    <div class="notif-item">
+      <div class="notif-icon">${n.icon}</div>
+      <div><div class="notif-text">${n.text}</div><div class="notif-time">${n.time}</div></div>
+    </div>`).join('');
+}
+
+// ===========================
+// QUICK TEXT ENTRY (Voice-style parser)
+// ===========================
+function startVoice() {
+  // Try Web Speech API first (Chrome only, needs mic permission)
+  if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+    try {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const rec = new SR();
+      rec.lang = 'en-IN';
+      const vBtn = document.getElementById('voiceBtn');
+      if(vBtn) vBtn.classList.add('listening');
+      showToast('Listening... Speak now!', '🎙️');
+      rec.start();
+      rec.onresult = (e) => {
+        const text = e.results[0][0].transcript;
+        parseAndFillExpense(text);
+      };
+      rec.onerror = () => { openQuickEntry(); };
+      rec.onend = () => { const vB = document.getElementById('voiceBtn'); if(vB) vB.classList.remove('listening'); };
+      return;
+    } catch(e) { /* fall through */ }
+  }
+  openQuickEntry();
+}
+
+function openQuickEntry() {
+  const text = prompt('Quick Entry — Type like you speak:\n\nExamples:\n• "spent 200 on food"\n• "150 auto to college"\n• "500 shopping amazon"\n• "rent 3000"');
+  if (text) parseAndFillExpense(text);
+}
+
+function parseAndFillExpense(text) {
+  const lower = text.toLowerCase();
+  const amtMatch = lower.match(/\b(\d+(?:\.\d+)?)\b/);
+  const amount = amtMatch ? parseFloat(amtMatch[1]) : null;
+  let category = 'Miscellaneous';
+  if (/food|eat|snack|lunch|dinner|breakfast|chai|tea|tiffin|canteen|mess|pizza|biryani|maggi/.test(lower)) category = 'Food';
+  else if (/rent|hostel|room|pg/.test(lower)) category = 'Hostel Rent';
+  else if (/auto|bus|train|cab|uber|ola|metro|travel|transport|rickshaw/.test(lower)) category = 'Transport';
+  else if (/shop|amazon|flipkart|cloth|dress|shirt|pant|buy|purchase/.test(lower)) category = 'Shopping';
+  else if (/book|study|course|notes|exam|fee|stationery|pen|pencil/.test(lower)) category = 'Study Materials';
+  else if (/laundry|wash|cloth/.test(lower)) category = 'Laundry';
+  else if (/movie|outing|game|party|fun|entertainment/.test(lower)) category = 'Entertainment';
+  else if (/emergency|medical|doctor|medicine/.test(lower)) category = 'Emergency';
+  if (amount && amount > 0) {
+    document.getElementById('exp-amount').value = amount;
+    document.getElementById('exp-category').value = category;
+    document.getElementById('exp-date').value = today();
+    document.getElementById('exp-notes').value = text;
+    openModal('addExpense');
+    showToast('Parsed: ' + fmt(amount) + ' → ' + category, '✅');
+  } else {
+    showToast('Could not detect amount. Use format: "200 food"', '⚠️');
+  }
+}
+
+// ===========================
+// AUTH
+// ===========================
+function switchAuthTab(tab) {
+  document.getElementById('tab-login').classList.toggle('active', tab==='login');
+  document.getElementById('tab-signup').classList.toggle('active', tab==='signup');
+  document.getElementById('form-login').style.display = tab==='login' ? 'flex' : 'none';
+  document.getElementById('form-signup').style.display = tab==='signup' ? 'flex' : 'none';
+  document.getElementById('auth-error').classList.remove('show');
+}
+
+function doLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const pass = document.getElementById('login-pass').value;
+  if (!email || !pass) { showAuthError('Please fill in all fields.'); return; }
+  const users = JSON.parse(localStorage.getItem('pocketpal_users') || '[]');
+  const user = users.find(u => u.email === email && u.password === pass);
+  if (!user) { showAuthError('Invalid email or password. Try again.'); return; }
+  localStorage.setItem('pocketpal_session', JSON.stringify(user));
+  loadUserSession(user);
+  enterApp();
+}
+
+function doSignup() {
+  const name = document.getElementById('signup-name').value.trim();
+  const email = document.getElementById('signup-email').value.trim();
+  const pass = document.getElementById('signup-pass').value;
+  const college = document.getElementById('signup-college').value.trim();
+  const course = document.getElementById('signup-course').value.trim();
+  const budget = parseFloat(document.getElementById('signup-budget').value) || 10000;
+  if (!name || !email || !pass) { showAuthError('Name, email and password are required.'); return; }
+  if (pass.length < 6) { showAuthError('Password must be at least 6 characters.'); return; }
+  const users = JSON.parse(localStorage.getItem('pocketpal_users') || '[]');
+  if (users.find(u => u.email === email)) { showAuthError('Email already registered. Please login.'); return; }
+  const shortName = name.split(' ')[0];
+  const newUser = { id: Date.now().toString(), name, shortName, email, password: pass, college, course, budget };
+  users.push(newUser);
+  localStorage.setItem('pocketpal_users', JSON.stringify(users));
+  localStorage.setItem('pocketpal_session', JSON.stringify(newUser));
+  // Init fresh state for this user
+  const freshState = {
+    user: { name, shortName, email, college, course },
+    expenses: [],
+    budget: { total: budget, categories: { Food:Math.round(budget*0.28),'Hostel Rent':Math.round(budget*0.25),Laundry:Math.round(budget*0.03),Transport:Math.round(budget*0.08),Shopping:Math.round(budget*0.05),'Study Materials':Math.round(budget*0.05),Entertainment:Math.round(budget*0.04),Emergency:Math.round(budget*0.05),Miscellaneous:Math.round(budget*0.05) } },
+    mess: { logs: [], mealPrices: { breakfast:35, lunch:55, dinner:55 } },
+    travel: { logs: [] }, laundry: { logs: [] }, academic: { logs: [] },
+    fees: [], splits: [], goals: [], currentFilter: 'All',
+  };
+  localStorage.setItem('pocketpal_' + newUser.id, JSON.stringify(freshState));
+  loadUserSession(newUser);
+  enterApp();
+  showToast('Welcome to PocketPal, ' + shortName + '! 🎉', '🌸');
+}
+
+function showAuthError(msg) {
+  const el = document.getElementById('auth-error');
+  el.textContent = '⚠️ ' + msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 4000);
+}
+
+function loadUserSession(user) {
+  const saved = localStorage.getItem('pocketpal_' + user.id);
+  if (saved) {
+    state = JSON.parse(saved);
+  } else {
+    state.user = { name: user.name, shortName: user.shortName, email: user.email, college: user.college, course: user.course };
+    state.budget.total = user.budget || 10000;
+  }
+  // Update sidebar role text
+  document.getElementById('sidebar-role').textContent = (user.course || 'Student') + (user.college ? ' • ' + user.college : '');
+}
+
+function enterApp() {
+  document.getElementById('auth-page').classList.add('hidden');
+  document.getElementById('app-wrapper').style.display = 'flex';
+  document.getElementById('app-wrapper').style.width = '100%';
+  init();
+}
+
+function doLogout() {
+  if (!confirm('Logout from PocketPal?')) return;
+  localStorage.removeItem('pocketpal_session');
+  document.getElementById('auth-page').classList.remove('hidden');
+  document.getElementById('app-wrapper').style.display = 'none';
+}
+
+function checkSession() {
+  const session = localStorage.getItem('pocketpal_session');
+  if (session) {
+    try {
+      const user = JSON.parse(session);
+      loadUserSession(user);
+      enterApp();
+    } catch(e) {
+      localStorage.removeItem('pocketpal_session');
+    }
+  }
+}
+
+// ===========================
+// THEME
+// ===========================
+function toggleTheme() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  document.querySelector('.btn-icon[onclick="toggleTheme()"]').textContent = isDark ? '🌙' : '☀️';
+}
+
+// ===========================
+// INIT
+// ===========================
+function init() {
+  // Set today's date defaults
+  ['exp-date','travel-date','laundry-pickup','laundry-delivery'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = today();
+  });
+  renderDashboard();
+  renderExpenseList();
+  renderBudgetPage();
+  renderMessSummary();
+  renderTravelSummary();
+  renderLaundrySummary();
+  renderAcademicSummary();
+  renderGoals();
+  renderFees();
+  renderRoommate();
+
+  // Close modal on overlay click
+  document.querySelectorAll('.modal-overlay').forEach(overlay => {
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) overlay.classList.remove('active');
+    });
+  });
+}
+
+checkSession();
+</script>
+</div><!-- end app-wrapper -->
+</body>
+</html>
